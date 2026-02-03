@@ -1,0 +1,39 @@
+{
+  "name": "community-forum-monorepo",
+  "version": "1.0.0",
+  "description": "Community Forum - Monorepo containing frontend (Next.js) and backend (Express) applications",
+  "private": true,
+  "workspaces": [
+    "community-forum-frontend",
+    "community-forum-backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -n \"frontend,backend\" -c \"cyan,magenta\" \"npm run dev:frontend\" \"npm run dev:backend\"",
+    "dev:frontend": "npm run dev --workspace=community-forum-frontend",
+    "dev:backend": "npm run dev --workspace=community-forum-backend",
+    "build": "npm run build --workspaces",
+    "build:frontend": "npm run build --workspace=community-forum-frontend",
+    "build:backend": "npm run build --workspace=community-forum-backend",
+    "start:frontend": "npm run start --workspace=community-forum-frontend",
+    "start:backend": "npm run start --workspace=community-forum-backend",
+    "lint": "npm run lint --workspace=community-forum-frontend",
+    "clean": "npm run clean --workspaces --if-present && rm -rf node_modules",
+    "install:all": "npm install"
+  },
+  "keywords": [
+    "community-forum",
+    "nextjs",
+    "express",
+    "supabase",
+    "monorepo"
+  ],
+  "author": "",
+  "license": "ISC",
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

@@ -1,0 +1,2220 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Community Forum API",
+    "version": "1.0.0",
+    "description": "A comprehensive community platform API for neighborhood engagement, events, marketplace, and social interactions."
+  },
+  "servers": [
+    {
+      "url": "https://community-forum-backend-ts.vercel.app/api/v1",
+      "description": "Production server"
+    },
+    {
+      "url": "http://localhost:3001/api/v1",
+      "description": "Development server"
+    }
+  ],
+  "tags": [
+    { "name": "Authentication", "description": "User authentication and account management" },
+    { "name": "Events", "description": "Event creation, management, and registration" },
+    { "name": "Marketplace", "description": "Buy, sell, and trade items" },
+    { "name": "Posts", "description": "Community posts and discussions" },
+    { "name": "Neighborhoods", "description": "Browse neighborhoods" },
+    { "name": "Notifications", "description": "User notifications" },
+    { "name": "Analytics", "description": "Platform analytics" },
+    { "name": "Admin", "description": "Administrative functions" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Enter JWT token obtained from login"
+      }
+    },
+    "schemas": {
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid", "example": "a0000002-0000-0000-0000-000000000001" },
+          "email": { "type": "string", "format": "email", "example": "john@example.com" },
+          "username": { "type": "string", "example": "johndoe" },
+          "full_name": { "type": "string", "example": "John Doe" },
+          "phone": { "type": "string", "example": "+31612345678" },
+          "bio": { "type": "string", "example": "Community enthusiast" },
+          "avatar_url": { "type": "string", "example": "https://i.pravatar.cc/150?img=1" },
+          "role": { "type": "string", "enum": ["USER", "MODERATOR", "ADMIN"], "example": "USER" },
+          "is_active": { "type": "boolean", "example": true },
+          "is_verified": { "type": "boolean", "example": true },
+          "email_verified": { "type": "boolean", "example": true },
+          "neighborhood_id": { "type": "string", "format": "uuid" },
+          "neighborhood": { "$ref": "#/components/schemas/NeighborhoodBasic" },
+          "street_name": { "type": "string", "example": "Main Street" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" },
+          "last_active_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "UserBasic": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "username": { "type": "string", "example": "johndoe" },
+          "full_name": { "type": "string", "example": "John Doe" },
+          "avatar_url": { "type": "string", "example": "https://i.pravatar.cc/150?img=1" }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string", "example": "Community BBQ" },
+          "description": { "type": "string", "example": "Join us for a neighborhood BBQ!" },
+          "short_description": { "type": "string", "example": "Neighborhood BBQ event" },
+          "start_date": { "type": "string", "format": "date-time" },
+          "end_date": { "type": "string", "format": "date-time" },
+          "location_name": { "type": "string", "example": "Central Park" },
+          "location_address": { "type": "string", "example": "123 Park Ave" },
+          "latitude": { "type": "number", "example": 52.3676 },
+          "longitude": { "type": "number", "example": 4.9041 },
+          "is_online": { "type": "boolean", "example": false },
+          "online_link": { "type": "string" },
+          "image_url": { "type": "string", "example": "https://example.com/event.jpg" },
+          "max_attendees": { "type": "integer", "example": 50 },
+          "current_registrations": { "type": "integer", "example": 25 },
+          "current_waitlist": { "type": "integer", "example": 5 },
+          "registration_deadline": { "type": "string", "format": "date-time" },
+          "is_free": { "type": "boolean", "example": true },
+          "price": { "type": "number", "example": 0 },
+          "status": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"], "example": "PUBLISHED" },
+          "organizer_id": { "type": "string", "format": "uuid" },
+          "organizer": { "$ref": "#/components/schemas/UserBasic" },
+          "neighborhood_id": { "type": "string", "format": "uuid" },
+          "neighborhood": { "$ref": "#/components/schemas/NeighborhoodBasic" },
+          "category_id": { "type": "string", "format": "uuid" },
+          "category": { "$ref": "#/components/schemas/Category" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "EventRegistration": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "event_id": { "type": "string", "format": "uuid" },
+          "user_id": { "type": "string", "format": "uuid" },
+          "status": { "type": "string", "enum": ["REGISTERED", "WAITLISTED", "CANCELLED", "ATTENDED"], "example": "REGISTERED" },
+          "registration_date": { "type": "string", "format": "date-time" },
+          "event": { "$ref": "#/components/schemas/Event" },
+          "user": { "$ref": "#/components/schemas/UserBasic" }
+        }
+      },
+      "MarketplaceListing": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string", "example": "Vintage Bicycle" },
+          "description": { "type": "string", "example": "Classic vintage bicycle in great condition" },
+          "price": { "type": "number", "example": 150.00 },
+          "is_free": { "type": "boolean", "example": false },
+          "is_negotiable": { "type": "boolean", "example": true },
+          "condition": { "type": "string", "enum": ["NEW", "LIKE_NEW", "GOOD", "USED", "WORN"], "example": "GOOD" },
+          "status": { "type": "string", "enum": ["ACTIVE", "SOLD", "RESERVED", "EXPIRED", "REMOVED"], "example": "ACTIVE" },
+          "view_count": { "type": "integer", "example": 42 },
+          "favorite_count": { "type": "integer", "example": 5 },
+          "pickup_location": { "type": "string", "example": "Downtown area" },
+          "latitude": { "type": "number", "example": 52.3676 },
+          "longitude": { "type": "number", "example": 4.9041 },
+          "seller_id": { "type": "string", "format": "uuid" },
+          "seller": { "$ref": "#/components/schemas/UserBasic" },
+          "category_id": { "type": "string", "format": "uuid" },
+          "category": { "$ref": "#/components/schemas/Category" },
+          "neighborhood_id": { "type": "string", "format": "uuid" },
+          "neighborhood": { "$ref": "#/components/schemas/NeighborhoodBasic" },
+          "images": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/MarketplaceImage" }
+          },
+          "expires_at": { "type": "string", "format": "date-time" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "MarketplaceImage": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "image_url": { "type": "string", "example": "https://example.com/image.jpg" },
+          "is_primary": { "type": "boolean", "example": true },
+          "display_order": { "type": "integer", "example": 1 }
+        }
+      },
+      "MarketplaceMessage": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "listing_id": { "type": "string", "format": "uuid" },
+          "sender_id": { "type": "string", "format": "uuid" },
+          "sender": { "$ref": "#/components/schemas/UserBasic" },
+          "receiver_id": { "type": "string", "format": "uuid" },
+          "receiver": { "$ref": "#/components/schemas/UserBasic" },
+          "message": { "type": "string", "example": "Is this still available?" },
+          "is_read": { "type": "boolean", "example": false },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Post": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string", "example": "Looking for dog walker" },
+          "content": { "type": "string", "example": "Need someone to walk my dog on weekday afternoons" },
+          "category": { "type": "string", "enum": ["SERVICE", "ISSUE", "QUESTION", "ANNOUNCEMENT", "DISCUSSION", "RECOMMENDATION", "LOST_FOUND", "SAFETY_ALERT"], "example": "SERVICE" },
+          "status": { "type": "string", "enum": ["ACTIVE", "RESOLVED", "CLOSED", "FLAGGED", "REMOVED"], "example": "ACTIVE" },
+          "is_pinned": { "type": "boolean", "example": false },
+          "is_anonymous": { "type": "boolean", "example": false },
+          "view_count": { "type": "integer", "example": 150 },
+          "comment_count": { "type": "integer", "example": 12 },
+          "reaction_count": { "type": "integer", "example": 25 },
+          "author_id": { "type": "string", "format": "uuid" },
+          "author": { "$ref": "#/components/schemas/UserBasic" },
+          "neighborhood_id": { "type": "string", "format": "uuid" },
+          "neighborhood": { "$ref": "#/components/schemas/NeighborhoodBasic" },
+          "images": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PostImage" }
+          },
+          "tags": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Tag" }
+          },
+          "reactions": { "$ref": "#/components/schemas/ReactionSummary" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "PostImage": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "image_url": { "type": "string", "example": "https://example.com/image.jpg" },
+          "caption": { "type": "string", "example": "My cute dog" },
+          "display_order": { "type": "integer", "example": 1 }
+        }
+      },
+      "Comment": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "content": { "type": "string", "example": "I can help with that!" },
+          "author_id": { "type": "string", "format": "uuid" },
+          "author": { "$ref": "#/components/schemas/UserBasic" },
+          "post_id": { "type": "string", "format": "uuid" },
+          "parent_id": { "type": "string", "format": "uuid", "nullable": true },
+          "thread_depth": { "type": "integer", "example": 0 },
+          "is_edited": { "type": "boolean", "example": false },
+          "is_deleted": { "type": "boolean", "example": false },
+          "reaction_count": { "type": "integer", "example": 5 },
+          "replies": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Comment" }
+          },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ReactionSummary": {
+        "type": "object",
+        "properties": {
+          "LIKE": { "type": "integer", "example": 10 },
+          "LOVE": { "type": "integer", "example": 5 },
+          "HELPFUL": { "type": "integer", "example": 8 },
+          "THANKS": { "type": "integer", "example": 3 },
+          "total": { "type": "integer", "example": 26 }
+        }
+      },
+      "Neighborhood": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string", "example": "Jordaan" },
+          "slug": { "type": "string", "example": "jordaan" },
+          "description": { "type": "string", "example": "Historic neighborhood with charming canals" },
+          "city": { "type": "string", "example": "Amsterdam" },
+          "country": { "type": "string", "example": "Netherlands" },
+          "postal_codes": {
+            "type": "array",
+            "items": { "type": "string" },
+            "example": ["1015", "1016"]
+          },
+          "latitude": { "type": "number", "example": 52.3738 },
+          "longitude": { "type": "number", "example": 4.8792 },
+          "boundary_geojson": { "type": "object" },
+          "image_url": { "type": "string", "example": "https://example.com/jordaan.jpg" },
+          "is_active": { "type": "boolean", "example": true },
+          "member_count": { "type": "integer", "example": 1250 },
+          "post_count": { "type": "integer", "example": 450 },
+          "event_count": { "type": "integer", "example": 32 },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "NeighborhoodBasic": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string", "example": "Jordaan" },
+          "slug": { "type": "string", "example": "jordaan" },
+          "city": { "type": "string", "example": "Amsterdam" }
+        }
+      },
+      "NeighborhoodStats": {
+        "type": "object",
+        "properties": {
+          "member_count": { "type": "integer", "example": 1250 },
+          "active_members_this_month": { "type": "integer", "example": 320 },
+          "post_count": { "type": "integer", "example": 450 },
+          "posts_this_week": { "type": "integer", "example": 28 },
+          "event_count": { "type": "integer", "example": 32 },
+          "upcoming_events": { "type": "integer", "example": 5 },
+          "marketplace_listings": { "type": "integer", "example": 89 },
+          "active_listings": { "type": "integer", "example": 45 },
+          "top_categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "category": { "type": "string" },
+                "count": { "type": "integer" }
+              }
+            }
+          }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string", "example": "Sports" },
+          "slug": { "type": "string", "example": "sports" },
+          "description": { "type": "string", "example": "Sports and fitness activities" },
+          "icon": { "type": "string", "example": "sports" },
+          "color": { "type": "string", "example": "#FF5722" },
+          "type": { "type": "string", "enum": ["EVENT", "MARKETPLACE", "POST"], "example": "EVENT" }
+        }
+      },
+      "Tag": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string", "example": "outdoor" },
+          "slug": { "type": "string", "example": "outdoor" },
+          "usage_count": { "type": "integer", "example": 45 }
+        }
+      },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "user_id": { "type": "string", "format": "uuid" },
+          "type": { "type": "string", "enum": ["EVENT_REMINDER", "EVENT_UPDATE", "NEW_COMMENT", "COMMENT_REPLY", "POST_REACTION", "LISTING_INTEREST", "LISTING_MESSAGE", "SYSTEM", "MENTION"], "example": "NEW_COMMENT" },
+          "title": { "type": "string", "example": "New comment on your post" },
+          "message": { "type": "string", "example": "John Doe commented on your post" },
+          "is_read": { "type": "boolean", "example": false },
+          "data": {
+            "type": "object",
+            "properties": {
+              "post_id": { "type": "string", "format": "uuid" },
+              "comment_id": { "type": "string", "format": "uuid" },
+              "event_id": { "type": "string", "format": "uuid" },
+              "listing_id": { "type": "string", "format": "uuid" },
+              "user_id": { "type": "string", "format": "uuid" }
+            }
+          },
+          "created_at": { "type": "string", "format": "date-time" },
+          "read_at": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "Pagination": {
+        "type": "object",
+        "properties": {
+          "page": { "type": "integer", "example": 1 },
+          "limit": { "type": "integer", "example": 10 },
+          "total": { "type": "integer", "example": 100 },
+          "totalPages": { "type": "integer", "example": 10 },
+          "hasMore": { "type": "boolean", "example": true }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": { "type": "string", "example": "VALIDATION_ERROR" },
+              "message": { "type": "string", "example": "Invalid input data" },
+              "timestamp": { "type": "string", "format": "date-time" }
+            }
+          }
+        }
+      },
+      "SuccessResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": true },
+          "message": { "type": "string", "example": "Operation completed successfully" }
+        }
+      },
+      "DashboardStats": {
+        "type": "object",
+        "properties": {
+          "my_posts": { "type": "integer", "example": 12 },
+          "my_events": { "type": "integer", "example": 3 },
+          "my_listings": { "type": "integer", "example": 5 },
+          "unread_notifications": { "type": "integer", "example": 7 },
+          "upcoming_events": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Event" }
+          },
+          "recent_activity": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": { "type": "string", "example": "post_comment" },
+                "message": { "type": "string", "example": "New comment on your post" },
+                "timestamp": { "type": "string", "format": "date-time" }
+              }
+            }
+          }
+        }
+      },
+      "AdminStats": {
+        "type": "object",
+        "properties": {
+          "total_users": { "type": "integer", "example": 5000 },
+          "active_users": { "type": "integer", "example": 1200 },
+          "new_users_this_week": { "type": "integer", "example": 50 },
+          "total_posts": { "type": "integer", "example": 8500 },
+          "total_events": { "type": "integer", "example": 320 },
+          "total_listings": { "type": "integer", "example": 1500 },
+          "active_neighborhoods": { "type": "integer", "example": 25 },
+          "reports_pending": { "type": "integer", "example": 12 }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Register a new user",
+        "description": "Create a new user account with email and password",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password", "username", "full_name"],
+                "properties": {
+                  "email": { "type": "string", "format": "email", "example": "newuser@example.com" },
+                  "password": { "type": "string", "minLength": 8, "example": "SecurePass123" },
+                  "username": { "type": "string", "example": "newuser" },
+                  "full_name": { "type": "string", "example": "New User" },
+                  "phone": { "type": "string", "example": "+31612345678" },
+                  "neighborhood_id": { "type": "string", "format": "uuid" },
+                  "street_name": { "type": "string", "example": "Main Street" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User registered successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user": { "$ref": "#/components/schemas/User" },
+                        "token": { "type": "string", "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "409": {
+            "description": "Email or username already exists",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Login user",
+        "description": "Authenticate user and receive JWT token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "format": "email", "example": "admin@example.com" },
+                  "password": { "type": "string", "example": "Test1234" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user": { "$ref": "#/components/schemas/User" },
+                        "token": { "type": "string", "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many login attempts",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Authentication"],
+        "summary": "Get current user profile",
+        "description": "Retrieve the authenticated user's profile information",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "User profile retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing token",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/profile": {
+      "put": {
+        "tags": ["Authentication"],
+        "summary": "Update user profile",
+        "description": "Update the authenticated user's profile information",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "full_name": { "type": "string", "example": "John Updated" },
+                  "bio": { "type": "string", "example": "Updated bio" },
+                  "phone": { "type": "string", "example": "+31687654321" },
+                  "avatar_url": { "type": "string", "example": "https://example.com/avatar.jpg" },
+                  "neighborhood_id": { "type": "string", "format": "uuid" },
+                  "street_name": { "type": "string", "example": "New Street" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/change-password": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Change password",
+        "description": "Change the authenticated user's password",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["current_password", "new_password"],
+                "properties": {
+                  "current_password": { "type": "string", "example": "OldPass123" },
+                  "new_password": { "type": "string", "example": "NewPass456" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password changed successfully",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid current password",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events": {
+      "get": {
+        "tags": ["Events"],
+        "summary": "List all events",
+        "description": "Retrieve a paginated list of events with optional filters",
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 }, "description": "Page number" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 10 }, "description": "Items per page" },
+          { "name": "category_id", "in": "query", "schema": { "type": "string", "format": "uuid" }, "description": "Filter by category" },
+          { "name": "neighborhood_id", "in": "query", "schema": { "type": "string", "format": "uuid" }, "description": "Filter by neighborhood" },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"] }, "description": "Filter by status" },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Search in title and description" },
+          { "name": "start_date", "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Events starting from date" },
+          { "name": "end_date", "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Events ending before date" }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Event" }
+                    },
+                    "pagination": { "$ref": "#/components/schemas/Pagination" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Events"],
+        "summary": "Create a new event",
+        "description": "Create a new event (authenticated users only)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["title", "description", "start_date", "neighborhood_id"],
+                "properties": {
+                  "title": { "type": "string", "example": "Community BBQ" },
+                  "description": { "type": "string", "example": "Join us for a fun neighborhood BBQ!" },
+                  "short_description": { "type": "string", "example": "Neighborhood BBQ event" },
+                  "start_date": { "type": "string", "format": "date-time", "example": "2026-03-15T14:00:00Z" },
+                  "end_date": { "type": "string", "format": "date-time", "example": "2026-03-15T18:00:00Z" },
+                  "location_name": { "type": "string", "example": "Central Park" },
+                  "location_address": { "type": "string", "example": "123 Park Avenue" },
+                  "latitude": { "type": "number", "example": 52.3676 },
+                  "longitude": { "type": "number", "example": 4.9041 },
+                  "is_online": { "type": "boolean", "example": false },
+                  "online_link": { "type": "string" },
+                  "image_url": { "type": "string" },
+                  "max_attendees": { "type": "integer", "example": 50 },
+                  "registration_deadline": { "type": "string", "format": "date-time" },
+                  "is_free": { "type": "boolean", "example": true },
+                  "price": { "type": "number", "example": 0 },
+                  "category_id": { "type": "string", "format": "uuid" },
+                  "neighborhood_id": { "type": "string", "format": "uuid" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Event created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/Event" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{id}": {
+      "get": {
+        "tags": ["Events"],
+        "summary": "Get event details",
+        "description": "Retrieve detailed information about a specific event",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Event ID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Event details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/Event" }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Events"],
+        "summary": "Update event",
+        "description": "Update an existing event (organizer or admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Event ID" }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": { "type": "string" },
+                  "description": { "type": "string" },
+                  "start_date": { "type": "string", "format": "date-time" },
+                  "end_date": { "type": "string", "format": "date-time" },
+                  "location_name": { "type": "string" },
+                  "location_address": { "type": "string" },
+                  "max_attendees": { "type": "integer" },
+                  "status": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "CANCELLED", "COMPLETED"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Event updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/Event" }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Not the organizer",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "404": {
+            "description": "Event not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Events"],
+        "summary": "Delete event",
+        "description": "Delete an event (organizer or admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Event ID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Event deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "404": {
+            "description": "Event not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{id}/register": {
+      "post": {
+        "tags": ["Events"],
+        "summary": "Register for an event",
+        "description": "Register the authenticated user for an event",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Event ID" }
+        ],
+        "responses": {
+          "201": {
+            "description": "Registered successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/EventRegistration" },
+                    "message": { "type": "string", "example": "Successfully registered for event" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Already registered or event full",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "404": {
+            "description": "Event not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Events"],
+        "summary": "Cancel registration",
+        "description": "Cancel registration for an event",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Event ID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Registration cancelled",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{id}/attendees": {
+      "get": {
+        "tags": ["Events"],
+        "summary": "Get event attendees",
+        "description": "List all registered attendees for an event",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Event ID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of attendees",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/EventRegistration" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/my-registrations": {
+      "get": {
+        "tags": ["Events"],
+        "summary": "Get my registrations",
+        "description": "List events the authenticated user has registered for",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "List of registered events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/EventRegistration" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketplace": {
+      "get": {
+        "tags": ["Marketplace"],
+        "summary": "List marketplace items",
+        "description": "Retrieve a paginated list of marketplace listings with optional filters",
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 }, "description": "Page number" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 10 }, "description": "Items per page" },
+          { "name": "category_id", "in": "query", "schema": { "type": "string", "format": "uuid" }, "description": "Filter by category" },
+          { "name": "neighborhood_id", "in": "query", "schema": { "type": "string", "format": "uuid" }, "description": "Filter by neighborhood" },
+          { "name": "condition", "in": "query", "schema": { "type": "string", "enum": ["NEW", "LIKE_NEW", "GOOD", "USED", "WORN"] }, "description": "Filter by condition" },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["ACTIVE", "SOLD", "RESERVED", "EXPIRED", "REMOVED"] }, "description": "Filter by status" },
+          { "name": "is_free", "in": "query", "schema": { "type": "boolean" }, "description": "Filter free items only" },
+          { "name": "min_price", "in": "query", "schema": { "type": "number" }, "description": "Minimum price" },
+          { "name": "max_price", "in": "query", "schema": { "type": "number" }, "description": "Maximum price" },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Search in title and description" },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["newest", "oldest", "price_asc", "price_desc"] }, "description": "Sort order" }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of marketplace listings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/MarketplaceListing" }
+                    },
+                    "pagination": { "$ref": "#/components/schemas/Pagination" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Marketplace"],
+        "summary": "Create marketplace listing",
+        "description": "Create a new marketplace listing (authenticated users only)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["title", "description", "condition", "neighborhood_id"],
+                "properties": {
+                  "title": { "type": "string", "example": "Vintage Bicycle" },
+                  "description": { "type": "string", "example": "Classic vintage bicycle in great condition" },
+                  "price": { "type": "number", "example": 150.00 },
+                  "is_free": { "type": "boolean", "example": false },
+                  "is_negotiable": { "type": "boolean", "example": true },
+                  "condition": { "type": "string", "enum": ["NEW", "LIKE_NEW", "GOOD", "USED", "WORN"], "example": "GOOD" },
+                  "category_id": { "type": "string", "format": "uuid" },
+                  "neighborhood_id": { "type": "string", "format": "uuid" },
+                  "pickup_location": { "type": "string", "example": "Downtown area" },
+                  "latitude": { "type": "number" },
+                  "longitude": { "type": "number" },
+                  "images": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "image_url": { "type": "string" },
+                        "is_primary": { "type": "boolean" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Listing created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/MarketplaceListing" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketplace/{id}": {
+      "get": {
+        "tags": ["Marketplace"],
+        "summary": "Get listing details",
+        "description": "Retrieve detailed information about a marketplace listing",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Listing ID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listing details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/MarketplaceListing" }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Listing not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Marketplace"],
+        "summary": "Update listing",
+        "description": "Update a marketplace listing (seller only)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Listing ID" }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": { "type": "string" },
+                  "description": { "type": "string" },
+                  "price": { "type": "number" },
+                  "condition": { "type": "string", "enum": ["NEW", "LIKE_NEW", "GOOD", "USED", "WORN"] },
+                  "status": { "type": "string", "enum": ["ACTIVE", "SOLD", "RESERVED", "EXPIRED", "REMOVED"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Listing updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/MarketplaceListing" }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Not the seller",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Marketplace"],
+        "summary": "Delete listing",
+        "description": "Delete a marketplace listing (seller or admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Listing ID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listing deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketplace/{id}/messages": {
+      "get": {
+        "tags": ["Marketplace"],
+        "summary": "Get listing messages",
+        "description": "Get messages for a marketplace listing",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Listing ID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of messages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/MarketplaceMessage" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Marketplace"],
+        "summary": "Send message to seller",
+        "description": "Send a message about a listing",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Listing ID" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["message"],
+                "properties": {
+                  "message": { "type": "string", "example": "Is this still available?" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Message sent successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/MarketplaceMessage" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/marketplace/my-listings": {
+      "get": {
+        "tags": ["Marketplace"],
+        "summary": "Get my listings",
+        "description": "Get all listings created by the authenticated user",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "List of user's listings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/MarketplaceListing" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts": {
+      "get": {
+        "tags": ["Posts"],
+        "summary": "List community posts",
+        "description": "Retrieve a paginated list of community posts",
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 }, "description": "Page number" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 10 }, "description": "Items per page" },
+          { "name": "category", "in": "query", "schema": { "type": "string", "enum": ["SERVICE", "ISSUE", "QUESTION", "ANNOUNCEMENT", "DISCUSSION", "RECOMMENDATION", "LOST_FOUND", "SAFETY_ALERT"] }, "description": "Filter by category" },
+          { "name": "neighborhood_id", "in": "query", "schema": { "type": "string", "format": "uuid" }, "description": "Filter by neighborhood" },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["ACTIVE", "RESOLVED", "CLOSED", "FLAGGED", "REMOVED"] }, "description": "Filter by status" },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Search in title and content" },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["newest", "oldest", "popular", "most_commented"] }, "description": "Sort order" }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of posts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Post" }
+                    },
+                    "pagination": { "$ref": "#/components/schemas/Pagination" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Posts"],
+        "summary": "Create a new post",
+        "description": "Create a new community post (authenticated users only)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["title", "content", "category", "neighborhood_id"],
+                "properties": {
+                  "title": { "type": "string", "example": "Looking for dog walker" },
+                  "content": { "type": "string", "example": "Need someone to walk my dog on weekday afternoons" },
+                  "category": { "type": "string", "enum": ["SERVICE", "ISSUE", "QUESTION", "ANNOUNCEMENT", "DISCUSSION", "RECOMMENDATION", "LOST_FOUND", "SAFETY_ALERT"], "example": "SERVICE" },
+                  "neighborhood_id": { "type": "string", "format": "uuid" },
+                  "is_anonymous": { "type": "boolean", "example": false },
+                  "tags": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "example": ["pets", "dog-walking"]
+                  },
+                  "images": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "image_url": { "type": "string" },
+                        "caption": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Post created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/Post" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{id}": {
+      "get": {
+        "tags": ["Posts"],
+        "summary": "Get post details",
+        "description": "Retrieve detailed information about a specific post",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Post ID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Post details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/Post" }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Post not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Posts"],
+        "summary": "Update post",
+        "description": "Update a community post (author only)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Post ID" }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": { "type": "string" },
+                  "content": { "type": "string" },
+                  "category": { "type": "string" },
+                  "status": { "type": "string", "enum": ["ACTIVE", "RESOLVED", "CLOSED"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Post updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/Post" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Posts"],
+        "summary": "Delete post",
+        "description": "Delete a community post (author or admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Post ID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Post deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{id}/comments": {
+      "get": {
+        "tags": ["Posts"],
+        "summary": "Get post comments",
+        "description": "Get all comments for a specific post",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Post ID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of comments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Comment" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Posts"],
+        "summary": "Add a comment",
+        "description": "Add a comment to a post",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Post ID" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["content"],
+                "properties": {
+                  "content": { "type": "string", "example": "I can help with that!" },
+                  "parent_id": { "type": "string", "format": "uuid", "description": "Parent comment ID for replies" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Comment added successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/Comment" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{id}/reactions": {
+      "post": {
+        "tags": ["Posts"],
+        "summary": "Add reaction to post",
+        "description": "Add a reaction to a post",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Post ID" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["reaction_type"],
+                "properties": {
+                  "reaction_type": { "type": "string", "enum": ["LIKE", "LOVE", "HELPFUL", "THANKS"], "example": "LIKE" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reaction added/updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/ReactionSummary" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Posts"],
+        "summary": "Remove reaction from post",
+        "description": "Remove user's reaction from a post",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Post ID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reaction removed",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/neighborhoods": {
+      "get": {
+        "tags": ["Neighborhoods"],
+        "summary": "List neighborhoods",
+        "description": "Retrieve a list of all neighborhoods",
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 }, "description": "Page number" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 10 }, "description": "Items per page" },
+          { "name": "city", "in": "query", "schema": { "type": "string" }, "description": "Filter by city" },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Search by name" },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["name", "members", "activity"] }, "description": "Sort order" }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of neighborhoods",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Neighborhood" }
+                    },
+                    "pagination": { "$ref": "#/components/schemas/Pagination" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/neighborhoods/{id}": {
+      "get": {
+        "tags": ["Neighborhoods"],
+        "summary": "Get neighborhood details",
+        "description": "Retrieve detailed information about a specific neighborhood",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Neighborhood ID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Neighborhood details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/Neighborhood" }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Neighborhood not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/neighborhoods/{id}/stats": {
+      "get": {
+        "tags": ["Neighborhoods"],
+        "summary": "Get neighborhood statistics",
+        "description": "Get activity statistics for a neighborhood",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Neighborhood ID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Neighborhood statistics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/NeighborhoodStats" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications": {
+      "get": {
+        "tags": ["Notifications"],
+        "summary": "Get user notifications",
+        "description": "Get all notifications for the authenticated user",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 }, "description": "Page number" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20 }, "description": "Items per page" },
+          { "name": "is_read", "in": "query", "schema": { "type": "boolean" }, "description": "Filter by read status" },
+          { "name": "type", "in": "query", "schema": { "type": "string" }, "description": "Filter by notification type" }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of notifications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Notification" }
+                    },
+                    "pagination": { "$ref": "#/components/schemas/Pagination" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/unread/count": {
+      "get": {
+        "tags": ["Notifications"],
+        "summary": "Get unread notification count",
+        "description": "Get the count of unread notifications",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Unread count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "count": { "type": "integer", "example": 5 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/{id}/read": {
+      "put": {
+        "tags": ["Notifications"],
+        "summary": "Mark notification as read",
+        "description": "Mark a specific notification as read",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Notification ID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification marked as read",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/read-all": {
+      "put": {
+        "tags": ["Notifications"],
+        "summary": "Mark all notifications as read",
+        "description": "Mark all notifications as read for the authenticated user",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "All notifications marked as read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "updated_count": { "type": "integer", "example": 10 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/analytics/dashboard": {
+      "get": {
+        "tags": ["Analytics"],
+        "summary": "Get user dashboard",
+        "description": "Get personalized dashboard statistics for the authenticated user",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Dashboard data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/DashboardStats" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/analytics/trends": {
+      "get": {
+        "tags": ["Analytics"],
+        "summary": "Get platform trends",
+        "description": "Get platform-wide trending data",
+        "parameters": [
+          { "name": "period", "in": "query", "schema": { "type": "string", "enum": ["day", "week", "month", "year"], "default": "week" }, "description": "Time period for trends" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Platform trends",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "trending_posts": {
+                          "type": "array",
+                          "items": { "$ref": "#/components/schemas/Post" }
+                        },
+                        "popular_events": {
+                          "type": "array",
+                          "items": { "$ref": "#/components/schemas/Event" }
+                        },
+                        "active_neighborhoods": {
+                          "type": "array",
+                          "items": { "$ref": "#/components/schemas/NeighborhoodBasic" }
+                        },
+                        "popular_tags": {
+                          "type": "array",
+                          "items": { "$ref": "#/components/schemas/Tag" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "List all users (Admin)",
+        "description": "Get a list of all users (admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 }, "description": "Page number" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20 }, "description": "Items per page" },
+          { "name": "role", "in": "query", "schema": { "type": "string", "enum": ["USER", "MODERATOR", "ADMIN"] }, "description": "Filter by role" },
+          { "name": "is_active", "in": "query", "schema": { "type": "boolean" }, "description": "Filter by active status" },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Search by name or email" }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of users",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/User" }
+                    },
+                    "pagination": { "$ref": "#/components/schemas/Pagination" }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Admin access required",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users/{id}": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "Get user details (Admin)",
+        "description": "Get detailed information about a user (admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "User ID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "User details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users/{id}/role": {
+      "put": {
+        "tags": ["Admin"],
+        "summary": "Update user role (Admin)",
+        "description": "Change a user's role (admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "User ID" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["role"],
+                "properties": {
+                  "role": { "type": "string", "enum": ["USER", "MODERATOR", "ADMIN"], "example": "MODERATOR" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Role updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users/{id}/status": {
+      "put": {
+        "tags": ["Admin"],
+        "summary": "Update user status (Admin)",
+        "description": "Activate or deactivate a user (admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "User ID" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["is_active"],
+                "properties": {
+                  "is_active": { "type": "boolean", "example": false }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/neighborhoods": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "List neighborhoods (Admin)",
+        "description": "Get all neighborhoods with admin details",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "List of neighborhoods",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Neighborhood" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Create neighborhood (Admin)",
+        "description": "Create a new neighborhood (admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "city"],
+                "properties": {
+                  "name": { "type": "string", "example": "New District" },
+                  "slug": { "type": "string", "example": "new-district" },
+                  "description": { "type": "string", "example": "A new neighborhood in the city" },
+                  "city": { "type": "string", "example": "Amsterdam" },
+                  "country": { "type": "string", "example": "Netherlands" },
+                  "postal_codes": { "type": "array", "items": { "type": "string" }, "example": ["1017", "1018"] },
+                  "latitude": { "type": "number", "example": 52.3676 },
+                  "longitude": { "type": "number", "example": 4.9041 },
+                  "image_url": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Neighborhood created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/Neighborhood" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/analytics/overview": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "Get admin analytics overview",
+        "description": "Get platform-wide statistics (admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Admin analytics overview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/AdminStats" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/categories": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "List categories (Admin)",
+        "description": "Get all categories",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "List of categories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Category" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Create category (Admin)",
+        "description": "Create a new category (admin only)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "type"],
+                "properties": {
+                  "name": { "type": "string", "example": "Music" },
+                  "slug": { "type": "string", "example": "music" },
+                  "description": { "type": "string", "example": "Music and concerts" },
+                  "icon": { "type": "string", "example": "music" },
+                  "color": { "type": "string", "example": "#9C27B0" },
+                  "type": { "type": "string", "enum": ["EVENT", "MARKETPLACE", "POST"], "example": "EVENT" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Category created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": { "$ref": "#/components/schemas/Category" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
