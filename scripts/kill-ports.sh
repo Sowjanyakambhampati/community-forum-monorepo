@@ -4,6 +4,14 @@
 
 set -e
 
+# First, kill any next/ts-node-dev processes
+echo "Killing dev server processes..."
+pkill -9 -f "next dev" 2>/dev/null || true
+pkill -9 -f "ts-node-dev" 2>/dev/null || true
+pkill -9 -f "next-router-worker" 2>/dev/null || true
+
+sleep 1
+
 for port in 3000 3001 3002 3003 3004 3005 3006 3007 3008 3009 3010; do
   # Get PIDs of processes using this port (listening or connected)
   pids=$(lsof -ti :$port 2>/dev/null || true)
@@ -22,4 +30,4 @@ for port in 3000 3001 3002 3003 3004 3005 3006 3007 3008 3009 3010; do
   done
 done
 
-echo "Done. Ports 3000-3010 cleared (except Cursor)."
+echo "Done. Dev servers stopped and ports 3000-3010 cleared."

@@ -11,6 +11,7 @@
     "dev": "concurrently -n \"frontend,backend\" -c \"cyan,magenta\" \"npm run dev:frontend\" \"npm run dev:backend\"",
     "dev:frontend": "npm run dev --workspace=community-forum-frontend",
     "dev:backend": "npm run dev --workspace=community-forum-backend",
+    "stop": "bash scripts/kill-ports.sh",
     "build": "npm run build --workspaces",
     "build:frontend": "npm run build --workspace=community-forum-frontend",
     "build:backend": "npm run build --workspace=community-forum-backend",
